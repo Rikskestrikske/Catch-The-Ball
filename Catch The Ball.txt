@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catch the Ball Game</title>
+<style>
+    body {
+        margin: 0;
+        background: #222;
+        color: white;
+        font-family: Arial, sans-serif;
+        text-align: center;
+    }
+    canvas {
+        background: #333;
+        display: block;
+        margin: 20px auto;
+    }
+    #scoreboard, #highscoreboard {
+        font-size: 24px;
+        margin: 5px;
+    }
+    #startScreen, #gameOverScreen {
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.9);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        color: white;
+        font-size: 32px;
+        z-index: 10;
+    }
+    button {
+        font-size: 24px;
+        padding: 10px 20px;
+        margin-top: 20px;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<div id="scoreboard">Score: <span id="score">0</span></div>
+<div id="highscoreboard">Highscore: <span id="highscore">0</span></div>
+
+<div id="startScreen">
+    <div>Catch the Ball</div>
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="gameOverScreen" style="display:none;">
+    <div>Game Over</div>
+    <div>Your Score: <span id="finalScore">0</span></div>
+    <button onclick="startGame()">Play Again</button>
+</div>
+
+<canvas id="gameCanvas" width="480" height="320"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Paddle
+let paddleHeight = 10;
+let paddleWidth = 75;
+let paddleX = (canvas.width - paddleWidth) / 2;
+let rightPressed = false;
+let leftPressed = false;
+
+// Ball
+let ballRadius = 10;
+let x, y, dx, dy;
+
+// Score
+let score = 0;
+let highscore = 0;
+
+function addScore(points) {
+    score += points;
+    document.getElementById('score').textContent = score;
+}
+
+// Input
+document.addEventListener('keydown', keyDownHandler, false);
+document.addEventListener('keyup', keyUpHandler, false);
+
+function keyDownHandler(e) {
+    if (e.key === 'Right' || e.key === 'ArrowRight') rightPressed = true;
+    else if (e.key === 'Left' || e.key === 'ArrowLeft') leftPressed = true;
+}
+
+function keyUpHandler(e) {
+    if (e.key === 'Right' || e.key === 'ArrowRight') rightPressed = false;
+    else if (e.key === 'Left' || e.key === 'ArrowLeft') leftPressed = false;
+}
+
+// Draw functions
+function drawBall() {
+    ctx.beginPath();
+    ctx.arc(x, y, ballRadius, 0, Math.PI * 2);
+    ctx.fillStyle = '#0095DD';
+    ctx.fill();
+    ctx.closePath();
+}
+
+function drawPaddle() {
+    ctx.beginPath();
+    ctx.rect(paddleX, canvas.height - paddleHeight, paddleWidth, paddleHeight);
+    ctx.fillStyle = '#0095DD';
+    ctx.fill();
+    ctx.closePath();
+}
+
+// Game variables
+let gameRunning = false;
+
+// Start or restart the game
+function startGame() {
+    // Reset variables
+    paddleX = (canvas.width - paddleWidth) / 2;
+    score = 0;
+    document.getElementById('score').textContent = score;
+    x = canvas.width / 2;
+    y = canvas.height - 30;
+    dx = 2;
+    dy = -2;
+
+    // Hide start and game over screens
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('gameOverScreen').style.display = 'none';
+
+    gameRunning = true;
+    draw();
+}
+
+// Game over
+function gameOver() {
+    gameRunning = false;
+    document.getElementById('finalScore').textContent = score;
+    if(score > highscore) {
+        highscore = score;
+        document.getElementById('highscore').textContent = highscore;
+    }
+    document.getElementById('gameOverScreen').style.display = 'flex';
+}
+
+// Game loop
+function draw() {
+    if(!gameRunning) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBall();
+    drawPaddle();
+
+    // Wall collision
+    if(x + dx > canvas.width - ballRadius || x + dx < ballRadius) dx = -dx;
+    if(y + dy < ballRadius) dy = -dy;
+    else if(y + dy > canvas.height - ballRadius) {
+        if(x > paddleX && x < paddleX + paddleWidth) {
+            dy = -dy;
+
+            // Score
+            addScore(1);
+
+            // Ball speed increase 7.5%
+            dx *= 1.075;
+            dy *= 1.075;
+        } else {
+            gameOver();
+            return;
+        }
+    }
+
+    // Paddle movement
+    if(rightPressed && paddleX < canvas.width - paddleWidth) paddleX += 7;
+    if(leftPressed && paddleX > 0) paddleX -= 7;
+
+    x += dx;
+    y += dy;
+    requestAnimationFrame(draw);
+}
+</script>
+
+</body>
+</html>
